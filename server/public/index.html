@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLite Database Viewer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+        }
+        .table-container {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #4CAF50;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .refresh-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .refresh-btn:hover {
+            background-color: #45a049;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>SQLite Database Viewer</h1>
+    <button class="refresh-btn" onclick="loadData()">Refresh Data</button>
+    <div id="content">
+        <div class="loading">Loading...</div>
+    </div>
+
+    <script>
+        async function loadData() {
+            const content = document.getElementById('content');
+            content.innerHTML = '<div class="loading">Loading...</div>';
+
+            try {
+                const response = await fetch('/api/db/view');
+                const data = await response.json();
+
+                let html = '';
+                for (const [tableName, rows] of Object.entries(data)) {
+                    if (rows.error) {
+                        html += `<div class="table-container">
+                            <h2>${tableName}</h2>
+                            <p style="color: red;">Error: ${rows.error}</p>
+                        </div>`;
+                        continue;
+                    }
+
+                    if (rows.length === 0) {
+                        html += `<div class="table-container">
+                            <h2>${tableName}</h2>
+                            <p>No data</p>
+                        </div>`;
+                        continue;
+                    }
+
+                    const headers = Object.keys(rows[0]);
+                    html += `<div class="table-container">
+                        <h2>${tableName} (${rows.length} rows)</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    ${headers.map(h => `<th>${h}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rows.map(row => `
+                                    <tr>
+                                        ${headers.map(h => `<td>${row[h] !== null ? row[h] : 'NULL'}</td>`).join('')}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
+                }
+
+                content.innerHTML = html;
+            } catch (error) {
+                content.innerHTML = `<div class="table-container">
+                    <p style="color: red;">Error loading data: ${error.message}</p>
+                </div>`;
+            }
+        }
+
+        // Load data on page load
+        loadData();
+    </script>
+</body>
+</html>
+

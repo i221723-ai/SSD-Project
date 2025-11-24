@@ -17,6 +17,16 @@ import {
   Register,
   Checkout,
   PageNotFound,
+  VerifyEmail,
+  ForgotPassword,
+  ResetPassword,
+  Devices,
+  LoginHistory,
+  Profile,
+  ChangePassword,
+  Addresses,
+  PaymentMethods,
+  AdminDashboard,
 } from "./pages";
 import ScrollToTop from "./components/ScrollToTop";
 import { Toaster } from "react-hot-toast";
@@ -35,7 +45,17 @@ root.render(
           <Route path="/cart" element={<Cart />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/devices" element={<Devices />} />
+          <Route path="/login-history" element={<LoginHistory />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/change-password" element={<ChangePassword />} />
+          <Route path="/addresses" element={<Addresses />} />
+          <Route path="/payment-methods" element={<PaymentMethods />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/admin/*" element={<AdminDashboard />} />
           <Route path="*" element={<PageNotFound />} />
           <Route path="/product/*" element={<PageNotFound />} />
         </Routes>

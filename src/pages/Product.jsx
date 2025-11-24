@@ -4,6 +4,9 @@ import { Link, useParams } from "react-router-dom";
 import Marquee from "react-fast-marquee";
 import { useDispatch } from "react-redux";
 import { addCart } from "../redux/action";
+import { api } from "../utils/api";
+import { getImageUrl, handleImageError } from "../utils/imageUtils";
+import toast from "react-hot-toast";
 
 import { Footer, Navbar } from "../components";
 
@@ -16,24 +19,46 @@ const Product = () => {
 
   const dispatch = useDispatch();
 
-  const addProduct = (product) => {
+  const addProduct = async (product) => {
+    // Add to Redux store (for immediate UI update)
     dispatch(addCart(product));
+    
+    // Also add to backend if user is logged in
+    const token = localStorage.getItem('token');
+    if (token) {
+      try {
+        await api.addToCart(product.id, 1);
+        toast.success("Added to cart");
+      } catch (error) {
+        console.error('Error adding to cart:', error);
+        toast.error('Failed to add to cart');
+      }
+    } else {
+      toast.success("Added to cart");
+    }
   };
 
   useEffect(() => {
     const getProduct = async () => {
       setLoading(true);
       setLoading2(true);
-      const response = await fetch(`https://fakestoreapi.com/products/${id}`);
-      const data = await response.json();
-      setProduct(data);
-      setLoading(false);
-      const response2 = await fetch(
-        `https://fakestoreapi.com/products/category/${data.category}`
-      );
-      const data2 = await response2.json();
-      setSimilarProducts(data2);
-      setLoading2(false);
+      try {
+        const data = await api.getProduct(id);
+        setProduct(data);
+        setLoading(false);
+        
+        if (data.category) {
+          const data2 = await api.getProducts(data.category);
+          // Filter out current product from similar products
+          setSimilarProducts(data2.filter(p => p.id !== parseInt(id)));
+        }
+        setLoading2(false);
+      } catch (error) {
+        console.error('Error fetching product:', error);
+        toast.error('Failed to load product');
+        setLoading(false);
+        setLoading2(false);
+      }
     };
     getProduct();
   }, [id]);
@@ -69,18 +94,20 @@ const Product = () => {
             <div className="col-md-6 col-sm-12 py-3">
               <img
                 className="img-fluid"
-                src={product.image}
+                src={getImageUrl(product.image)}
                 alt={product.title}
                 width="400px"
                 height="400px"
+                onError={handleImageError}
               />
             </div>
             <div className="col-md-6 col-md-6 py-5">
               <h4 className="text-uppercase text-muted">{product.category}</h4>
               <h1 className="display-5">{product.title}</h1>
               <p className="lead">
-                {product.rating && product.rating.rate}{" "}
+                {product.rating_rate && product.rating_rate}{" "}
                 <i className="fa fa-star"></i>
+                {product.rating_count && ` (${product.rating_count} reviews)`}
               </p>
               <h3 className="display-6  my-4">${product.price}</h3>
               <p className="lead">{product.description}</p>
@@ -133,10 +160,11 @@ const Product = () => {
                 <div key={item.id} className="card mx-4 text-center">
                   <img
                     className="card-img-top p-3"
-                    src={item.image}
-                    alt="Card"
+                    src={getImageUrl(item.image)}
+                    alt={item.title}
                     height={300}
                     width={300}
+                    onError={handleImageError}
                   />
                   <div className="card-body">
                     <h5 className="card-title">
